@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model export</title>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<style>
+  body { margin: 0; padding: 1rem; background: #14110d; color: #e8dfcf; font: 16px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0 0 .5rem; font: 1.4rem Georgia, serif; color: #e0b060; }
+  button, input { font: inherit; color: inherit; }
+  button { min-height: 44px; padding: .3rem 1rem; background: #2a2216; border: 1px solid #5a4420; border-radius: .5rem; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  .row { display: flex; gap: .8rem; align-items: center; margin: .4rem 0; flex-wrap: wrap; }
+  .row b { min-width: 6rem; }
+  .ok { color: #8fd18f; } .warn { color: #e0b060; } .fail { color: #f08080; }
+  pre { background: #0b0907; padding: .6rem; border-radius: .5rem; white-space: pre-wrap; max-height: 12rem; overflow: auto; }
+  #game { position: fixed; left: -9999px; width: 320px; height: 240px; }
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<p id="intro"></p>
+<div class="row"><button id="build"></button><button id="all" disabled></button><span id="status"></span></div>
+<div id="parts"></div>
+<h2 id="checkTitle"></h2>
+<p id="checkHint"></p>
+<input id="file" type="file" accept=".glb,model/gltf-binary">
+<div id="checkOut"></div>
+<p id="useIt"></p>
+<pre id="log"></pre>
+<canvas id="game" width="320" height="240"></canvas>
+<script type="module" src="export-models.js"></script>
+</body>
+</html>
