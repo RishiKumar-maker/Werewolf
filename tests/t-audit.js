@@ -1,0 +1,58 @@
+// Phase 16: the audit rules (each on a small bad and a small good sample), the crawler on a fake site, and a real audit of the Phase 11-16 files.
+import { ok, eq, test } from './harness.js';
+import { audit, checkIndexHtml, cssRefs, findUnusedExports, htmlRefs, lineCount, parseExports, parseFileMap, parseImports, resolvePath, scanSource, scanUrls, stripComments } from '../tools/auditlib.js';
+import { crawl, reportText, runAudit } from '../tools/audit.js';
+
+const rules = (path, src) => scanSource(path, src).map((f) => `${f.level}:${f.rule}`);
+const J = 'js/ui/x.js';
+
+test('audit: comments are blanked, strings and regex literals are respected, line numbers stay', () => {
+  const src = "const a = 'http://x.test//y'; // eval(1)\n/* innerHTML = x\n  eval(2) */ const re = /['\"]\\//; const t = `a // b`; b = 4 / 2; // end\n";
+  const out = stripComments(src); eq(out.split('\n').length, src.split('\n').length, 'same number of lines'); ok(out.includes("'http://x.test//y'") && out.includes('`a // b`') && out.includes('/[\'"]\\//'), 'strings, templates and the regex literal survive'); ok(!/eval|innerHTML|end/.test(out), 'comments are gone'); ok(out.includes('b = 4 / 2'), 'a division is not a regex');
+});
+
+test('audit rules: innerHTML, eval, storage, console, dialogs, absolute paths, markers, block comments, UI text, line length', () => {
+  eq(rules(J, 'el.innerHTML = `<b>${name}</b>`;\n'), ['fail:innerHTML'], 'user data into innerHTML fails'); eq(rules(J, "el.innerHTML = '<b>x</b>';\n"), ['warn:innerHTML'], 'a fixed literal is only a warning'); eq(rules(J, "el.innerHTML = '';\n"), [], 'clearing is fine'); eq(rules('tests/t.js', 'el.innerHTML = html;\n'), ['warn:innerHTML'], 'softer in tests'); eq(rules(J, 'el.insertAdjacentHTML("beforeend", x);\n'), ['fail:innerHTML'], 'insertAdjacentHTML');
+  eq(rules(J, 'eval("1");\nnew Function("a");\nsetTimeout("x()", 5);\n'), ['fail:eval', 'fail:eval', 'fail:eval'], 'eval, Function, string timers'); eq(rules(J, "localStorage.setItem('a', 1);\n"), ['fail:storage'], 'storage in a random module'); eq(rules('js/core/settings.js', "localStorage.setItem('a', 1);\n"), [], 'settings may use it'); eq(rules('js/net/client.js', 'sessionStorage.getItem("t");\n'), [], 'and so may the rejoin token');
+  eq(rules(J, "console.log('x');\n"), ['warn:console'], 'console'); eq(rules('js/core/log.js', "console.warn('x');\n"), [], 'the log module may'); eq(rules(J, 'alert(1);\ndebugger;\n'), ['fail:dialog', 'fail:dialog'], 'alert, debugger'); eq(rules(J, 'a.confirm(1);\n'), [], 'a method called confirm is not the dialog');
+  eq(rules(J, "fetch('/x.json');\n"), ['fail:absolutePath'], 'absolute paths break sub-path hosting'); eq(rules(J, "fetch('x.json'); new URL('../a', import.meta.url);\n"), [], 'relative paths are fine');
+  eq(rules(J, '// T' + 'ODO later\n'), ['warn:todo'], 'unfinished marker'); eq(rules(J, '/* a\n b */\nconst x = 1;\n'), ['warn:comment'], 'multi-line block comment'); eq(rules(J, '/* one line */ const x = 1;\n'), [], 'one-line block comment');
+  eq(rules(J, "h('p', { text: 'Some words here' });\n"), ['info:uiText'], 'UI text outside strings.js'); eq(rules('js/data/strings.js', "x = { a: 'Some words here' };\n"), [], 'strings.js is where it belongs'); eq(rules(J, "h('p', { text: '<' });\n"), [], 'a glyph is not text');
+  eq(rules(J, '// el.innerHTML = x; eval(1); console.log(1)\nconst s = "eval( alert( localStorage console.log(";\n'), [], 'comments and the text of strings never trigger rules'); eq([lineCount('a\n'), lineCount('a\nb'), lineCount('')], [1, 2, 1], 'line counting with and without a final newline');
+  const big = (n) => `${'x\n'.repeat(n)}`; eq([rules('js/a.js', big(250)), rules('js/a.js', big(251)), rules('PROGRESS.md', big(120)), rules('PROGRESS.md', big(121))], [[], ['fail:lines'], [], ['fail:lines']], '250 lines for code, 120 for PROGRESS.md');
+});
+
+test('audit rules: CDN URLs must be pinned to the right version, plain http warns, the index page needs its basics', () => {
+  const u = (s) => scanUrls('p', s).map((f) => `${f.level}:${f.rule}`);
+  eq(u('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'), [], 'the pinned versions'); eq(u('https://cdn.jsdelivr.net/npm/three/build/three.module.js'), ['fail:cdn'], 'no version'); eq(u('https://cdn.jsdelivr.net/npm/three@0.150.0/x.js'), ['fail:cdn'], 'wrong version'); eq(u('https://unpkg.com/lodash@latest/x.js'), ['fail:cdn'], 'unpkg without a number'); eq(u('http://example.com/a http://localhost:8000/a http://www.w3.org/2000/svg'), ['warn:http'], 'http warns, localhost and the svg namespace do not');
+  const good = '<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, viewport-fit=cover"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body><canvas id="game"></canvas><div id="ui"></div></body></html>';
+  eq(checkIndexHtml(good), [], 'a good index.html'); eq(checkIndexHtml('<html><body></body></html>').filter((f) => f.level === 'fail').length, 5, 'a bare page misses five things'); eq(checkIndexHtml(good.replace(',"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"', '')).map((f) => f.level), ['warn'], 'no addons mapping is a warning');
+});
+
+test('audit parsing: imports (static, multi-line, re-export, dynamic), exports, paths, html pages, css, the FILE MAP', () => {
+  const src = "import a from './a.js';\nimport {\n  b,\n  c,\n} from '../b/c.js';\nimport 'three';\nexport * from './d.js';\nexport { x } from './e.js';\nconst m = await import('./f.js'); const n = import(`./g-${1}.js`); // import './no.js'\n";
+  eq(parseImports(src), ['./a.js', '../b/c.js', 'three', './d.js', './e.js', './f.js'], 'every literal specifier, none from comments or templates'); eq(resolvePath('js/ui/a.js', '../data/s.js'), 'js/data/s.js', '..'); eq([resolvePath('js/a.js', './b.js'), resolvePath('js/a.js', 'three'), resolvePath('js/a.js', 'https://x.test/a.js')], ['js/b.js', null, null], './, bare and absolute');
+  eq(parseExports('export const A = 1;\nexport async function b() {}\nexport class C {}\nexport { d, e as f };\nconst z = 1;\n// export const no = 1\n').map((x) => x.name), ['A', 'b', 'C', 'd', 'f'], 'exports and aliases'); eq(cssRefs("loadCss('flow.css'); loadCss(\"lobby.css\"); loadCss(name);"), ['css/flow.css', 'css/lobby.css'], 'loadCss calls');
+  const page = '<link rel="stylesheet" href="../css/a.css"><script src="https://cdn.x/y.js"></script><script type="module">import "./t.js";\nimport { r } from "../js/m.js";</script><script type="module" src="p.js"></script>'; eq(htmlRefs('tests/p.test.html', page).sort(), ['css/a.css', 'js/m.js', 'tests/p.js', 'tests/t.js'], 'stylesheets, module scripts and inline imports (not CDN scripts)');
+  eq(parseFileMap('# x\nDone phases: 1\njs/ui/a.js, b.js, css/c.css, d.css | what | api\ntests/n.test.html | runs a | -\nASSUMED / decisions: x | y\nassets/sounds/README.md, manifest.json | s | -\n'), ['js/ui/a.js', 'js/ui/b.js', 'css/c.css', 'css/d.css', 'tests/n.test.html', 'assets/sounds/README.md', 'assets/sounds/manifest.json'], 'shorthand sibling names share the folder; non-file lines are ignored');
+  const files = new Map([['js/a.js', 'export const used = 1; export const lonely = 2; export function fnUsed() {}'], ['js/b.js', "import { used, fnUsed } from './a.js'; used; fnUsed();"]]); eq(findUnusedExports(files).map((f) => f.text), ['export lonely is not used by any other file'], 'an export nothing mentions');
+});
+
+const INDEX = '<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, viewport-fit=cover"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body><canvas id="game"></canvas><div id="ui"></div><script type="module" src="js/main.js"></script></body></html>';
+const SITE = { 'index.html': INDEX, 'js/main.js': "import './ui/a.js'; loadCss('x.css');", 'js/ui/a.js': "import '../data/s.js'; import '../gone.js'; export const used = 1;", 'js/data/s.js': 'export const S = 1;', 'css/x.css': 'a{}', 'js/ui/dead.js': 'export const dead = 1;', 'tests/t.test.html': '<script type="module">import "../js/ui/b.js";</script>', 'js/ui/b.js': 'export const b = 1;', 'PROGRESS.md': 'js/main.js, js/ui/a.js, dead.js, ghost.js, tests/t.test.html | m | -\n' };
+const fake = (site) => async (p) => (p in site ? site[p] : null);
+
+test('audit pipeline on a fake site: crawl reads pages and imports, reports missing, unreached and unlisted files, fails when it must', async () => {
+  const c = await crawl(fake(SITE), ['index.html']); eq([...c.files.keys()].sort(), ['css/x.css', 'index.html', 'js/data/s.js', 'js/main.js', 'js/ui/a.js'], 'only what the game reaches'); eq(c.missing, [{ path: 'js/gone.js', from: 'js/ui/a.js' }], 'a broken import is named with its importer');
+  const r = await runAudit(fake(SITE)); const f = (rule) => r.findings.filter((x) => x.rule === rule).map((x) => `${x.level}:${x.path}`);
+  eq(f('missing').sort(), ['fail:PROGRESS.md', 'fail:js/ui/a.js'], 'the broken import and the FILE MAP entry that does not exist'); eq(f('unreached'), ['warn:js/ui/dead.js'], 'dead code: listed, present, used by nobody'); ok(f('notInFileMap').includes('info:js/ui/b.js') && f('notInFileMap').includes('info:js/data/s.js'), 'used but not listed'); eq([r.pass, r.hasMap, r.files.size > 8], [false, true, true], 'a missing file fails the audit');
+  const txt = reportText(r); ok(txt.startsWith('FAIL: ') && txt.includes('Files: ') && txt.includes('FAIL missing') && txt.includes('8 MB'), `the report: ${txt.split('\n').slice(0, 4).join(' | ')}`);
+  const clean = { ...SITE, 'js/ui/a.js': "import '../data/s.js'; export const used = 1;", 'PROGRESS.md': 'js/main.js, js/ui/a.js, b.js, js/data/s.js, css/x.css, tests/t.test.html | m | -\n' }; const r2 = await runAudit(fake(clean)); eq([r2.pass, reportText(r2).split('\n')[0]], [true, 'PASS: nothing to fix'], 'a tidy site passes');
+  const bare = await runAudit(fake({ 'index.html': SITE['index.html'], 'js/main.js': 'export const a = 1;' })); ok(!bare.hasMap && reportText(bare).includes('PROGRESS.md was not found'), 'without PROGRESS.md the FILE MAP checks are skipped, with a note');
+});
+
+const MINE = ['css/lobby.css', 'css/menu.css', 'css/perf.css', 'js/audio/hooks.js', 'js/audio/sfx.js', 'js/core/quality.js', 'js/data/soundmap.js', 'js/data/strings.js', 'js/main.js', 'js/net/client.js', 'js/net/host.js', 'js/net/protocol.js', 'js/scene/bloom.js', 'js/scene/dust.js', 'js/scene/glowtex.js', 'js/scene/tiers.js', 'js/scene/wisps.js', 'js/ui/boot.js', 'js/ui/howto.js', 'js/ui/lobby.js', 'js/ui/lobbyjoin.js', 'js/ui/lobbyset.js', 'js/ui/lobbytable.js', 'js/ui/lobbyview.js', 'js/ui/menu.js', 'js/ui/menubackdrop.js', 'js/ui/perf.js', 'js/ui/sfxlog.js', 'tools/audit.js', 'tools/auditlib.js', 'tools/export-models.js', 'tools/glbcheck.js', 'tests/t-lobby.js', 'tests/t-quality.js', 'tests/t-quality2.js', 'tests/t-menu.js', 'tests/t-audio.js', 'tests/t-audio2.js', 'tests/t-audit.js'];
+test('the Phase 11-16 files pass the audit: no failing rule in any of them', async () => {
+  const files = new Map(); for (const p of MINE) { const r = await fetch(`../${p}`); ok(r.ok, `${p} can be loaded`); files.set(p, await r.text()); }
+  const bad = audit({ files, roots: [] }).findings.filter((f) => f.level === 'fail'); eq(bad.map((f) => `${f.rule} ${f.path}:${f.line} ${f.text}`), [], 'nothing to fix in these files');
+});
