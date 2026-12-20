@@ -27,11 +27,12 @@ export function createPhases(ctx) {
     if (phase === P.NIGHT) st.day += 1;
     if (phase === P.NIGHT || phase === P.ACCUSATION) { // fresh nomination slate
       st.nominees = [];
+      st.nominators = [];
       st.defenseQueue = [];
       st.defenseIndex = -1;
     }
     if (phase === P.VOTE) {
-      st.votes = {};
+      st.votes = [];
       st.votedIds = [];
     }
     const hook = ctx.hooks.enter[phase];
@@ -86,6 +87,10 @@ export function createPhases(ctx) {
     }
   }
 
+  function recheck() { // after a death: the Ready-to-accuse majority may now be met
+    if (st.phase === P.DISCUSSION && readyAlive() * 2 > alive().length) advance();
+  }
+
   function press(p, phase, done) { // shared "everyone presses Ready" helper
     if (st.phase !== phase) return fail('wrong_phase');
     if (st.ready.has(p.id)) return fail('duplicate');
@@ -97,5 +102,5 @@ export function createPhases(ctx) {
   ctx.intents.ready = (c, p) => press(p, P.ROLE_REVEAL, (r, a) => r >= a);
   ctx.intents.readyToAccuse = (c, p) => press(p, P.DISCUSSION, (r, a) => r * 2 > a);
 
-  return { enter, advance, finish, checkWin, duration, alive };
+  return { enter, advance, finish, checkWin, recheck, duration, alive };
 }

@@ -1,5 +1,5 @@
 // Pure game engine: no DOM, no Three.js, no networking, no timers of its own.
-// Intents are objects: { type: 'vote', target: 'p2' }. Rules modules register handlers in ctx.intents.
+// Intents are objects: { type: 'vote', target: 'p2' }. Rules modules register handlers in ctx.intents. Player ids are strings.
 import { PHASES as P, MIN_PLAYERS, MAX_PLAYERS, mergeSettings } from '../data/config.js';
 import { ROLES, isEvil } from '../data/roles.js';
 import { createRng, randomSeed } from './rng.js';
@@ -7,6 +7,10 @@ import { seatSlots, drawRoles } from './draw.js';
 import { createEmitter } from './events.js';
 import { createPhases } from './phases.js';
 import { publicState, privateState, debugState } from './views.js';
+import { installWin } from './win.js';
+import { installNight } from './night.js';
+import { installDay } from './day.js';
+import { installComms } from './comms.js';
 
 const OK = Object.freeze({ ok: true });
 const fail = (reason) => ({ ok: false, reason });
@@ -22,7 +26,7 @@ function normalize(list) {
   const seats = new Set();
   return list.map((p, i) => {
     const seat = Number.isInteger(p.seat) ? p.seat : slots[i];
-    if (p.id == null || ids.has(p.id) || seat < 0 || seat > 7 || seats.has(seat)) throw new Error(`engine: bad player ${i}`);
+    if (typeof p.id !== 'string' || !p.id || ids.has(p.id) || seat < 0 || seat > 7 || seats.has(seat)) throw new Error(`engine: bad player ${i}`);
     ids.add(p.id);
     seats.add(seat);
     const name = String(p.name ?? '').trim().slice(0, 16) || 'Player';
@@ -39,16 +43,24 @@ export function createEngine({ players, settings, seed, now } = {}) {
   const st = {
     seed: useSeed, phase: P.LOBBY, phaseStartedAt: 0, phaseEndsAt: null, now: clock(), day: 0, players: list,
     ready: new Set(), nominees: [], defenseQueue: [], defenseIndex: -1, defenseId: null,
-    votes: {}, votedIds: [], winner: null, winners: [],
+    votes: [], votedIds: [], winner: null, winners: [],
+    night: { actions: [] }, nominators: [], dawnDeaths: [], defenseSpoken: 0,
   };
   const ctx = {
     st, settings: cfg, rng: createRng(useSeed), clock, byId: new Map(list.map((p) => [p.id, p])),
     emit: (type, data) => emitter.emit(type, data || {}),
     emitPrivate: (to, type, data) => emitter.emit(type, { ...data, to }),
-    hooks: { enter: Object.create(null), checkWin: () => null, allowed: () => [], tick: null },
+    hooks: {
+      enter: Object.create(null), checkWin: () => null, tick: null, allowers: [],
+      allowed: (c, p) => c.hooks.allowers.flatMap((f) => f(c, p)),
+    },
     intents: Object.create(null),
   };
   ctx.phases = createPhases(ctx);
+  installWin(ctx);
+  installNight(ctx);
+  installDay(ctx);
+  installComms(ctx);
 
   function start() { // host action (not a player intent): LOBBY -> ROLE_REVEAL
     if (st.phase !== P.LOBBY) return fail('already_started');

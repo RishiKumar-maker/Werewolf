@@ -15,6 +15,7 @@ export function publicState(st) {
     defenseId: st.defenseId,
     votedIds: st.votedIds.slice(),
     winner: st.winner,
+    dawnDeaths: st.dawnDeaths.slice(),
   };
   if (st.phase === P.GAME_OVER) {
     s.winners = st.winners.slice();
