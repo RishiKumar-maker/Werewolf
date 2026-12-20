@@ -72,4 +72,12 @@ export const S = Object.freeze({
     status: 'hover {h} | selected {s} | last: {e}', none: '-', tap: 'tap', confirmed: 'confirm', cancelled: 'cancel', tablet: 'tablet',
   }),
   lbl: Object.freeze({ plate: '#{n} {name}' }),
+  ad: Object.freeze({
+    title: 'Avatars', seat: 'Seat', target: 'Target', all: 'All seats', night: 'Night: heads down', day: 'Wake', dead: 'Slump (dead)',
+    revive: 'Revive', ray: 'Ray', bubble: 'Bubble', procedural: 'procedural avatar', model: 'avatar.glb',
+    clips: {
+      idle: 'idle', nod: 'nod', shake: 'shake', shrug: 'shrug', gasp: 'gasp', thumbsUp: 'thumbs up', thumbsDown: 'thumbs down',
+      raiseHand: 'raise hand', point: 'point', slam: 'slam', shoot: 'shoot', headsDown: 'heads down', slump: 'slump',
+    },
+  }),
 });
