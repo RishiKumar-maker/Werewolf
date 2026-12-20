@@ -1,7 +1,7 @@
 // Pure game engine: no DOM, no Three.js, no networking, no timers of its own.
 // Intents are objects: { type: 'vote', target: 'p2' }. Rules modules register handlers in ctx.intents. Player ids are strings.
 import { PHASES as P, MIN_PLAYERS, MAX_PLAYERS, mergeSettings } from '../data/config.js';
-import { ROLES, isEvil } from '../data/roles.js';
+import { ROLES } from '../data/roles.js';
 import { createRng, randomSeed } from './rng.js';
 import { seatSlots, drawRoles } from './draw.js';
 import { createEmitter } from './events.js';
@@ -11,6 +11,7 @@ import { installWin } from './win.js';
 import { installNight } from './night.js';
 import { installDay } from './day.js';
 import { installComms } from './comms.js';
+import { announceRoles, forceRole, createTools } from './tools.js';
 
 const OK = Object.freeze({ ok: true });
 const fail = (reason) => ({ ok: false, reason });
@@ -71,12 +72,8 @@ export function createEngine({ players, settings, seed, now } = {}) {
       p.role = roles[i];
       p.team = ROLES[p.role].team;
     });
-    const evil = list.filter((p) => isEvil(p.role));
-    list.forEach((p) => ctx.emitPrivate(p.id, 'role', { role: p.role, team: p.team }));
-    evil.forEach((p) => {
-      const teammates = evil.filter((o) => o !== p).map((o) => ({ id: o.id, role: o.role }));
-      ctx.emitPrivate(p.id, 'teammates', { teammates });
-    });
+    if (cfg.forceRole) forceRole(ctx, cfg.forceRole.id, cfg.forceRole.role); // debug: role=<Name>
+    announceRoles(ctx);
     ctx.phases.enter(P.ROLE_REVEAL);
     return OK;
   }
@@ -113,6 +110,7 @@ export function createEngine({ players, settings, seed, now } = {}) {
     privateState: (id) => privateState(ctx, id),
     debugState: () => debugState(ctx),
     get errors() { return emitter.errors; },
-    _ctx: ctx, // tests and Phase 3 wiring only
+    debug: createTools(ctx), // skip / force / setRole: debug panel and tests only
+    _ctx: ctx, // tests and wiring only
   };
 }
