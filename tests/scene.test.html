@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>scene tests</title>
+<style>
+  body { background: #111; color: #ddd; font: 14px/1.5 monospace; padding: 1rem; }
+  h1 { font-size: 1.2rem; }
+  .pass { color: #7c7; } .fail { color: #f77; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<h1 id="sum">Running...</h1>
+<div id="out"></div>
+<script type="module">
+import './t-scene.js';
+import './t-camera.js';
+import './t-picking.js';
+import './t-avatar.js';
+import './t-votes.js';
+import './t-fx.js';
+import './t-bind.js';
+import { report } from './harness.js';
+report();
+</script>
+</body>
+</html>

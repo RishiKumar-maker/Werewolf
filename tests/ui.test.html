@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ui tests</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  html, body { overflow: auto !important; touch-action: auto !important; -webkit-user-select: text; user-select: text; }
+  body { background: #111; color: #ddd; font: 14px/1.5 monospace; padding: 1rem; }
+  h1 { font-size: 1.2rem; }
+  .pass { color: #7c7; } .fail { color: #f77; }
+</style>
+</head>
+<body>
+<h1 id="sum">Running...</h1>
+<div id="out"></div>
+<div id="ui"></div>
+<script type="module">
+import './t-ui.js';
+import './t-ui2.js';
+import './t-watch.js';
+import './t-flow.js';
+import './t-flow2.js';
+import './t-start.js';
+import './t-boot.js';
+import { report } from './harness.js';
+report();
+</script>
+</body>
+</html>
