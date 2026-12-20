@@ -1,0 +1,39 @@
+/* Phase 12: the multiplayer lobby (side panel over the 3D table), and the join dialog. Tap targets are 44px or more. */
+.lb-root, .lb-join, .lb-card { --lb-line: #3a3f48; }
+.lb-root button, .lb-root input, .lb-join button, .lb-join input, .lb-card button { font: inherit; color: var(--text); }
+.lb-root { position: fixed; inset: 0; z-index: 41; display: flex; justify-content: flex-end; align-items: stretch; padding: calc(var(--sat) + .5rem) calc(var(--sar) + .5rem) calc(var(--sab) + .5rem) calc(var(--sal) + .5rem); pointer-events: none; }
+.lb-root[hidden], .lb-join[hidden], .lb-card[hidden] { display: none; }
+.lb-panel { pointer-events: auto; width: clamp(17rem, 46vw, 27rem); min-height: 0; display: flex; flex-direction: column; background: rgba(11, 9, 7, .93); border: 2px solid #4a3418; border-radius: 1rem; box-shadow: 0 1rem 3rem rgba(0, 0, 0, .7); touch-action: pan-y; }
+.lb-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .7rem .8rem .3rem; display: flex; flex-direction: column; gap: .8rem; }
+.lb-foot { flex: none; display: flex; flex-direction: column; gap: .4rem; padding: .5rem .8rem .7rem; border-top: 1px solid #3a2a1a; }
+.lb-label { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.lb-h { display: flex; justify-content: space-between; gap: .5rem; margin-bottom: .3rem; }
+.lb-count { text-transform: none; letter-spacing: 0; }
+.lb-codeblock { display: flex; flex-direction: column; align-items: center; gap: .3rem; }
+.lb-code { font-family: var(--font-display); font-size: clamp(1.8rem, 9vh, 3rem); line-height: 1.1; letter-spacing: .2em; padding-left: .2em; color: var(--accent); user-select: text; -webkit-user-select: text; }
+.lb-note { margin: 0; max-width: 100%; overflow-wrap: anywhere; font-size: .8rem; color: var(--text); user-select: text; -webkit-user-select: text; }
+.lb-status { margin: 0; padding: .3rem .6rem; text-align: center; border-radius: .5rem; background: #4d3a12; color: var(--text); }
+.lb-people, .lb-settings, .lb-sec { display: flex; flex-direction: column; gap: .3rem; }
+.lb-settings { gap: .6rem; }
+.lb-row { display: flex; align-items: center; gap: .5rem; min-height: 2.4rem; padding: .1rem .5rem; background: #20242b; border: 1px solid var(--lb-line); border-radius: .5rem; }
+.lb-row.me { border-color: var(--accent); }
+.lb-seat { min-width: 1.8rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-tag { color: var(--muted); font-size: .8rem; }
+.lb-ready { font-size: .75rem; color: var(--muted); }
+.lb-ready.on { color: #8fd18f; }
+.lb-kick { min-height: 44px; padding: .2rem .6rem; font-size: .8rem; }
+.lb-line { font-size: .95rem; }
+.lb-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+.lb-chip { padding: .15rem .5rem; font-size: .8rem; border-radius: .8rem; border: 1px solid var(--lb-line); }
+.lb-chip.on { background: #2a2216; border-color: var(--accent); color: var(--accent); }
+.lb-chip.off { color: var(--muted); text-decoration: line-through; }
+.lb-root .set-roles { grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); }
+.lb-join { z-index: 43; }
+.lb-card { z-index: 44; }
+.lb-field { display: flex; align-items: center; gap: .8rem; width: 100%; text-align: left; }
+.lb-field .set-l { flex: 0 0 6.5rem; }
+.lb-codein { text-transform: uppercase; letter-spacing: .15em; }
+.lb-root .fl-actions .fl-btn { flex: 1 1 auto; }
+@media (max-height: 480px) { .lb-body { gap: .5rem; padding-top: .5rem; } .lb-row { min-height: 2.1rem; } .lb-foot { padding-bottom: .5rem; } }
+@media (max-width: 700px) { .lb-panel { width: 54vw; } }
