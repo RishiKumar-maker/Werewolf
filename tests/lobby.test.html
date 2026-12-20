@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>lobby tests</title>
+<style>
+  body { background: #111; color: #ddd; font: 14px/1.5 monospace; padding: 1rem; }
+  h1 { font-size: 1.2rem; }
+  .pass { color: #7c7; } .fail { color: #f77; }
+</style>
+</head>
+<body>
+<h1 id="sum">Running...</h1>
+<div id="out"></div>
+<script type="module">
+import './t-lobby.js';
+import { report } from './harness.js';
+report();
+</script>
+</body>
+</html>

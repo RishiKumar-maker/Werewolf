@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>quality tests</title>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<style>
+  body { background: #111; color: #ddd; font: 14px/1.5 monospace; padding: 1rem; }
+  h1 { font-size: 1.2rem; }
+</style>
+</head>
+<body>
+<h1 id="sum">Running...</h1>
+<div id="out"></div>
+<div id="ui"></div>
+<script type="module">
+import './t-quality.js';
+import './t-quality2.js';
+import { report } from './harness.js';
+report();
+</script>
+</body>
+</html>
