@@ -1,0 +1,9 @@
+/* Phase 13: the ?perf=1 overlay (a developer tool, kept small and out of the way at the top right). */
+.pf-root { position: fixed; z-index: 60; top: calc(var(--sat) + .3rem); right: calc(var(--sar) + .3rem); max-width: min(24rem, 60vw); max-height: 90vh; overflow: auto; padding: .4rem .5rem; border-radius: .5rem; background: rgba(0, 0, 0, .75); color: #cfe8d8; font: .72rem/1.35 ui-monospace, Menlo, Consolas, monospace; pointer-events: auto; }
+.pf-root[hidden] { display: none; }
+.pf-title { margin-bottom: .2rem; color: var(--accent); }
+.pf-out, .pf-report { margin: 0; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+.pf-report { margin-top: .4rem; padding-top: .3rem; border-top: 1px solid #345; }
+.pf-actions { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
+.pf-btn { min-height: 44px; padding: .2rem .6rem; font: inherit; color: var(--text); background: #20242b; border: 1px solid #3a3f48; border-radius: .4rem; }
+.pf-btn:disabled { opacity: .5; }
