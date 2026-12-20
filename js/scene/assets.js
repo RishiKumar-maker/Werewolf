@@ -155,6 +155,7 @@ async function loadModels(files, out) {
     await Promise.all(files.map(async (f) => {
       try {
         const g = await loader.loadAsync(new URL(`models/${f}`, ROOT).href);
+        g.scene.userData.animations = g.animations || [];
         out.models[f.replace('.glb', '')] = g.scene;
       } catch (e) { log('warn', `asset ${f}`, e); }
     }));

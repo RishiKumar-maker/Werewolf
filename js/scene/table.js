@@ -25,7 +25,6 @@ export function createTable(tex, assets = {}) {
     part(new THREE.CylinderGeometry(0.3, 0.42, 0.5, 12), 0, 0.33, 0),
     part(new THREE.CylinderGeometry(0.95, 1.05, 0.06, 8), 0, 0.03, 0, 0, OCT),
   ]), std({ color: 0x24150e, roughness: 0.6 }));
-  under.castShadow = true;
   add(part(new THREE.CylinderGeometry(0.98, 0.98, 0.006, 8), 0, TABLE_Y + 0.003, 0, 0, OCT), std({ color: 0x5e1a24, roughness: 1 }));
   add(new THREE.CylinderGeometry(0.46, 0.48, 0.045, 28).translate(0, TABLE_Y + 0.03, 0), std({ color: 0xc09a48, metalness: 0.35, roughness: 0.45 }));
   add(new THREE.CylinderGeometry(0.41, 0.41, 0.012, 28).translate(0, TABLE_Y + 0.054, 0), std({ color: 0x2a0d18, roughness: 1 }));

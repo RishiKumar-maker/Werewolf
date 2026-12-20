@@ -52,6 +52,7 @@ export function createSeats(assets = {}) {
       chair.add(new THREE.Mesh(geo.cushion, new THREE.MeshStandardMaterial({ color: 0x5b1f2a, roughness: 0.95 })));
     }
     ownMaterials(chair);
+    if (!(assets.models && assets.models.chair)) chair.children[1].castShadow = false; // the cushion rides inside the frame's shadow
     chair.position.copy(polar(SEAT_R, s, 0));
     chair.rotation.y = seatAngle(s) + Math.PI; // local +Z faces the table centre
     chair.userData.slot = s;

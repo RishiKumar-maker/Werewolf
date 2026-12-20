@@ -36,7 +36,7 @@ export function createRoom(tex, assets = {}) {
     trim.push(onWall(new THREE.BoxGeometry(SIZE, 0.14, 0.1), w, 0, H - 0.07, 0.05)); // crown
   });
   [-3.2, 0, 3.2].forEach((z) => trim.push(part(new THREE.BoxGeometry(SIZE, 0.22, 0.3), 0, H - 0.11, z))); // ceiling beams
-  add(merge(trim), std({ color: 0x20130d, roughness: 0.5 }), true);
+  add(merge(trim), std({ color: 0x20130d, roughness: 0.5 }));
 
   // two tall windows in the north wall (the wall seat 0 faces): glass shows rain, frames, sills, curtains
   const N = WALLS[0];
@@ -54,8 +54,8 @@ export function createRoom(tex, assets = {}) {
   });
   const rainMat = new THREE.MeshBasicMaterial({ map: tex.rain, color: 0xffffff });
   add(merge(glass), rainMat);
-  add(merge(frames), std({ color: 0x20130d, roughness: 0.5 }), true);
-  add(merge(curtains), std({ color: 0x4a1620, roughness: 1 }), true);
+  add(merge(frames), std({ color: 0x20130d, roughness: 0.5 }));
+  add(merge(curtains), std({ color: 0x4a1620, roughness: 1 }));
 
   // paintings and a sideboard so no wall is bare
   const canvases = [];

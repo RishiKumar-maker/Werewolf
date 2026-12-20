@@ -30,7 +30,7 @@ export function createControls({ stage, canvas, root }) {
   return {
     rig, picking, labels, indicators,
     get localSlot() { return localSlot; },
-    setLocalSlot(slot) { localSlot = slot; rig.setLocalSlot(slot); stage.table.setTabletSlot(slot); },
+    setLocalSlot(slot) { localSlot = slot; rig.setLocalSlot(slot); stage.table.setTabletSlot(slot); stage.avatars.setLocal(slot); },
     setPlayers(list) { // [{ slot, name, alive }] drives nameplates and which seats can be picked
       labels.setPlayers(list);
       picking.setSlots(list.map((p) => p.slot));

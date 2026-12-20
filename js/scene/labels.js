@@ -44,7 +44,7 @@ export function createLabels({ scene, camera }) {
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-    sprite.position.copy(polar(SEAT_R, s, 1.72));
+    sprite.position.copy(polar(SEAT_R - 0.25, s, 1.58));
     sprite.scale.set(0.8, 0.2, 1);
     sprite.visible = false;
     group.add(sprite);
