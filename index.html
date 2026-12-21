@@ -2,20 +2,47 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b0907">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dinner at Blackwood Manor</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
+<style>
+  #fail { position: fixed; inset: 0; z-index: 100; padding: 1.5rem; background: #0b0907; color: #e8dfcf; font: 16px/1.5 system-ui, sans-serif; overflow: auto; }
+  #fail[hidden] { display: none; }
+  #fail h1 { margin: 0 0 .5rem; font: 1.4rem Georgia, serif; color: #e0b060; }
+  #fail a { color: #e0b060; }
+</style>
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
 </script>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="ui"></div>
+<div id="fail" hidden>
+  <h1>The game files did not load</h1>
+  <p>Some files are missing or cannot be reached. Open <a href="tools/audit.html">tools/audit.html</a> and press "Run audit": it lists every file that is missing.</p>
+  <p>Press F12 and open the Console to see the first error.</p>
+</div>
 <noscript>This game needs JavaScript.</noscript>
 <script type="module" src="js/main.js"></script>
+<script>
+  // a page that stays empty is worse than a message: show one when the game script fails or nothing has appeared after 8 seconds
+  (function () {
+    var fail = document.getElementById('fail');
+    var ui = document.getElementById('ui');
+    var show = function () { if (!ui.children.length) fail.hidden = false; };
+    document.querySelector('script[type="module"][src]').addEventListener('error', function () { fail.hidden = false; });
+    new MutationObserver(function (m, o) { if (ui.children.length) { fail.hidden = true; o.disconnect(); } }).observe(ui, { childList: true });
+    window.addEventListener('error', function () { setTimeout(show, 3000); });
+    setTimeout(show, 8000);
+  })();
+</script>
 </body>
 </html>
