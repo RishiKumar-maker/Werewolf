@@ -23,10 +23,10 @@ export function bindCues(stage, sfx) {
 
 // the public events of one game view (solo, host or guest) and the ambience that follows the phase
 export function bindView(view, sfx) {
-  const ctx = { accusedMe: () => { const s = view.state; const me = view.me; return !!(s && me && s.defenseId && s.defenseId === me.id); } };
   const offs = [];
   EVENT_TYPES.forEach((type) => {
     const off = view.on(type, safe((e) => {
+      const ctx = { accusedMe: () => { const id = (e && e.defenseId) || (view.state && view.state.defenseId); return !!(id && view.me && id === view.me.id); } }; // the phase event carries defenseId itself
       soundsForEvent(type, e || {}, ctx).forEach((n) => sfx.play(n));
       if (type === 'phase') sfx.setAmbience(ambienceFor(phaseOf(e)));
     }));
