@@ -71,7 +71,8 @@ function scanJs(path, src) {
     if (/\beval\s*\(|\bnew\s+Function\s*\(/.test(b) || /\bset(Timeout|Interval)\s*\(\s*['"`]/.test(ln)) out.push(mk('fail', 'eval', path, at, orig[k]));
     if (/\b(localStorage|sessionStorage)\b/.test(b) && !STORAGE_OK.includes(path)) out.push(mk(soft ? 'info' : 'fail', 'storage', path, at, orig[k]));
     if (/\bconsole\.(log|warn|error|info|debug|trace)\b/.test(b) && !CONSOLE_OK.includes(path) && !soft) out.push(mk('warn', 'console', path, at, orig[k]));
-    if (/(^|[^.\w$])(alert|prompt|confirm)\s*\(/.test(b) || /\bdebugger\b/.test(b)) out.push(mk(soft ? 'warn' : 'fail', 'dialog', path, at, orig[k]));
+    const defn = /^\s*(async\s+|static\s+|get\s+|set\s+)?(alert|prompt|confirm)\s*\([^)]*\)\s*\{/.test(b) || /\bfunction\s+(alert|prompt|confirm)\b/.test(b); // a method that is merely named confirm
+    if ((!defn && /(^|[^.\w$])(alert|prompt|confirm)\s*\(/.test(b)) || /\bdebugger\b/.test(b)) out.push(mk(soft ? 'warn' : 'fail', 'dialog', path, at, orig[k]));
     if (/\b(fetch|import)\s*\(\s*['"`]\/(?!\/)/.test(ln) || /new\s+URL\(\s*['"`]\/(?!\/)/.test(ln)) out.push(mk('fail', 'absolutePath', path, at, orig[k]));
     const ui = /\b(text|textContent|title|placeholder)\s*[:=]\s*(['"])([^'"\n]*[A-Za-z]{2,}[^'"\n]* [^'"\n]*)\2/.exec(ln);
     if (ui && /^js\//.test(path) && !/^js\/(data|core)\//.test(path)) out.push(mk('info', 'uiText', path, at, orig[k]));
