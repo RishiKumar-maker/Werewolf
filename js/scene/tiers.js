@@ -42,11 +42,15 @@ export function createQuality({ core, stage, settings = null, params = {}, bloom
       if (m) (Array.isArray(m) ? m : [m]).forEach((x) => { x.needsUpdate = true; });
     });
   }
+  function fixRatio() { // renderer.js resets the ratio on every resize and rotation, and applySettings triggers one, so the tier's cap is re-checked
+    const want = pixelRatioFor(tier, typeof window !== 'undefined' ? window.devicePixelRatio : 1);
+    const cur = typeof renderer.getPixelRatio === 'function' ? renderer.getPixelRatio() : ratio;
+    if (cur !== want || want !== ratio) { ratio = want; if (cur !== want) renderer.setPixelRatio(want); }
+  }
   function apply(next) {
     const t = TIERS[next];
     tier = next;
-    const pr = pixelRatioFor(next, typeof window !== 'undefined' ? window.devicePixelRatio : 1);
-    if (pr !== ratio) { ratio = pr; renderer.setPixelRatio(pr); }
+    fixRatio();
     const key = `${t.shadows}|${t.shadowType}|${t.shadowSize}`;
     if (key !== shadowKey) { shadowKey = key; setShadows(t); }
     bloom.setEnabled(t.bloom);
@@ -54,6 +58,7 @@ export function createQuality({ core, stage, settings = null, params = {}, bloom
     wisps.setMax(t.wisps);
   }
   function sync() { // settings are read twice a second (no change callback is needed) and only while frames are drawn
+    fixRatio();
     const s = settings ? settings.get('quality') : 'auto';
     const rm = settings ? !!settings.get('reducedMotion') : false;
     dust.setReducedMotion(rm);
