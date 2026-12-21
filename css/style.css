@@ -13,7 +13,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 html, body {
   margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none;
   touch-action: none; background: var(--bg); color: var(--text); font-family: var(--font-ui);
-  font-size: clamp(14px, 2.4vmin, 22px); -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  font-size: calc(clamp(14px, 2.4vmin, 22px) * var(--ui-scale, 1)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
 [hidden] { display: none !important; }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
@@ -111,3 +111,14 @@ html, body {
   display: flex; flex-direction: column-reverse; align-items: flex-start; gap: .2rem; max-height: calc(100% - 5rem); max-width: min(30rem, 62vw);
   font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem;
 }
+
+/* Phase 8: the 3D scene behind the text-mode game screen (button cycles text / 3D + text / 3D) */
+.hud3d { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.watch-btn { position: fixed; z-index: 59; left: calc(var(--sal) + .4rem); bottom: calc(var(--sab) + .4rem); pointer-events: auto; font-size: .7rem; padding: .25rem .5rem; opacity: .85; }
+.screen-game.view3d { background: transparent; pointer-events: none; }
+.screen-game.view3d .tm { pointer-events: none; }
+.screen-game.view3d .tm-head, .screen-game.view3d .tm-body, .screen-game.view3d .tm-log, .screen-game.view3d .tm-lobby { pointer-events: auto; background: rgba(11, 9, 7, .82); }
+.screen-game.view3d .tm-body { flex: none; height: 24%; margin-top: auto; }
+.screen-game.view3d .tm-log { height: 12%; }
+.screen-game.view3d .tm-lobby { padding: .6rem 1rem; border-radius: .5rem; }
+.screen-game.view3d-only .tm-head, .screen-game.view3d-only .tm-body, .screen-game.view3d-only .tm-log, .screen-game.view3d-only .tm-lobby { display: none; }
